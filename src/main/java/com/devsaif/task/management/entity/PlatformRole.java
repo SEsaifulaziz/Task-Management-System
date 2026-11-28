@@ -1,4 +1,4 @@
-package com.devsaif.task.management.payload;
+package com.devsaif.task.management.entity;
 
 public enum PlatformRole {
     ROLE_USER,
