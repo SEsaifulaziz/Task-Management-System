@@ -7,6 +7,7 @@ CREATE TABLE users
     platform_role VARCHAR(30)  NOT NULL,
     created_at    DATETIME(6)  NOT NULL,
     updated_at    DATETIME(6)  NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
     PRIMARY KEY (id),
     CONSTRAINT uk_users_email UNIQUE (email)
 );
