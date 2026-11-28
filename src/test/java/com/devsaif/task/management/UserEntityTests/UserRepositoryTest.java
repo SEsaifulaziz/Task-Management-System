@@ -9,8 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -36,6 +35,14 @@ public class UserRepositoryTest {
         assertEquals(PlatformRole.ROLE_USER, saved.getPlatformRole());
         assertNotNull(saved.getCreatedAt());
         assertNotNull(saved.getUpdatedAt());
+    }
+
+    @Test
+    void shouldNormalizeEmailOnSave() {
+        userRepository.saveAndFlush(newUser("  ALI@Example.COM  "));
+
+        assertTrue(userRepository.findByEmail("ali@example.com").isPresent());
+        assertTrue(userRepository.existsByEmail("ali@example.com"));
     }
 
 
