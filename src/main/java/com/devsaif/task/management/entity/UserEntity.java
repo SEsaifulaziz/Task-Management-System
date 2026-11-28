@@ -3,6 +3,8 @@ package com.devsaif.task.management.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -32,6 +34,7 @@ public class UserEntity {
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "platform_role", nullable = false, length = 30)
     private PlatformRole platformRole = PlatformRole.ROLE_USER;
 
