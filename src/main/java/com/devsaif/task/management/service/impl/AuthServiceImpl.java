@@ -6,10 +6,13 @@ import com.devsaif.task.management.dto.RegisterRequest;
 import com.devsaif.task.management.dto.UserResponse;
 import com.devsaif.task.management.entity.UserEntity;
 import com.devsaif.task.management.exception.EmailAlreadyExistsException;
+import com.devsaif.task.management.exception.InvalidCredentialsException;
+import com.devsaif.task.management.exception.ResourceNotFoundException;
 import com.devsaif.task.management.mapper.UserMapper;
 import com.devsaif.task.management.repository.UserRepository;
 import com.devsaif.task.management.service.AuthService;
 import com.devsaif.task.management.service.JwtTokenService;
+import org.apache.catalina.User;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -65,7 +68,25 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse login(LoginRequest request) {
-        return null;
+        String email = normalize(request.email());
+
+        UserEntity user = userRepository.findByEmail(request.email())
+                .orElseThrow(() -> new ResourceNotFoundException("Email does not exists"));
+
+        if (user == null) {
+            passwordEncoder.matches(request.password(), dummyHash);
+            throw new InvalidCredentialsException(INVALID_CREDENTIALS);
+        }
+
+        if(!passwordEncoder.matches(request.password(), user.getPasswordHash()) || !user.isEnabled()) {
+            throw new InvalidCredentialsException(INVALID_CREDENTIALS);
+        }
+
+        return new AuthResponse(
+                tokenService.generateToken(user),
+                "Bearer",
+                tokenService.getExpiresInSeconds()
+        );
     }
 
     private String normalize(String email){
