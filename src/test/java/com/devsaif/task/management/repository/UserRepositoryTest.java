@@ -1,8 +1,7 @@
-package com.devsaif.task.management.UserEntityTests;
+package com.devsaif.task.management.repository;
 
 import com.devsaif.task.management.entity.PlatformRole;
 import com.devsaif.task.management.entity.UserEntity;
-import com.devsaif.task.management.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
