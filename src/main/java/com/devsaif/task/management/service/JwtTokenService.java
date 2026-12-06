@@ -31,6 +31,7 @@ public class JwtTokenService {
                 .issuedAt(now)
                 .expiresAt(now.plus(jwtProperties.expirationMinutes(), ChronoUnit.MINUTES))
                 .subject(String.valueOf(userEntity.getId()))
+                .claim("email", userEntity.getEmail())
                 .claim("roles", List.of(userEntity.getPlatformRole().name()))
                 .build();
 
