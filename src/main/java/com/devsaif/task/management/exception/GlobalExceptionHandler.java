@@ -37,9 +37,7 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
-    @ExceptionHandler(InvalidCredentialException.class)
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException ex, HttpServletRequest request){
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult()
