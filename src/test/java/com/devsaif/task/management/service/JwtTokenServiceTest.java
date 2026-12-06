@@ -7,18 +7,14 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.jwt.*;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class JwtTokenServiceTest {
 
@@ -66,4 +62,14 @@ public class JwtTokenServiceTest {
         assertTrue(jwt.getClaimAsStringList("roles").contains("ROLE_USER"));
         assertEquals(30, Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt()).toMinutes());
     }
+
+    @Test
+    void shouldNotAcceptTokenSignedWithAnotherSecret() {
+        String token = tokenService.generateToken(user);
+        JwtDecoder otherDecoder = decoderFor(keyFor("another-secret-that-is-also-32-character-long"));
+
+        assertThrows(JwtException.class, () -> otherDecoder.decode(token));
+    }
+
+
 }
