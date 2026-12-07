@@ -71,5 +71,8 @@ public class JwtTokenServiceTest {
         assertThrows(JwtException.class, () -> otherDecoder.decode(token));
     }
 
-
+    @Test
+    void shouldReportExpiryInSeconds() {
+        assertEquals(1800, tokenService.getExpiresInSeconds());
+    }
 }
