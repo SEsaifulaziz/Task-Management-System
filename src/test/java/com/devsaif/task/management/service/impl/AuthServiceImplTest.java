@@ -1,0 +1,80 @@
+package com.devsaif.task.management.service.impl;
+
+import com.devsaif.task.management.dto.RegisterRequest;
+import com.devsaif.task.management.dto.UserResponse;
+import com.devsaif.task.management.entity.PlatformRole;
+import com.devsaif.task.management.entity.UserEntity;
+import com.devsaif.task.management.mapper.UserMapper;
+import com.devsaif.task.management.repository.UserRepository;
+import com.devsaif.task.management.service.JwtTokenService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.LocalDateTime;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.assertArg;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+public class AuthServiceImplTest {
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private JwtTokenService tokenService;
+
+    @Mock
+    private UserMapper userMapper;
+
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
+
+    private AuthServiceImpl authService;
+
+    @BeforeEach
+    void setUp() {
+        authService = new AuthServiceImpl(userRepository, passwordEncoder, tokenService, userMapper);
+    }
+
+    private UserEntity savedUser(boolean enabled) {
+        return UserEntity.builder()
+                .id(1L)
+                .name("Ali")
+                .email("ali@example.com")
+                .passwordHash(passwordEncoder.encode("secret123"))
+                .enabled(enabled)
+                .build();
+    }
+
+    @Test
+    void shouldRegisterUserWithHashedPasswordAndNormalizedEmail() {
+        RegisterRequest request = new RegisterRequest("  Ali", "ALi@example.com", "Secret123");
+        UserResponse expected = new UserResponse(1L, "Ali", "ali@example.com",
+                PlatformRole.ROLE_USER, LocalDateTime.now());
+
+        when(userRepository.existsByEmail("ali@example.com")).thenReturn(false);
+        when(userRepository.saveAndFlush(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userMapper.toResponse(any(UserEntity.class))).thenReturn(expected);
+
+        UserResponse response = authService.register(request);
+
+        ArgumentCaptor<UserEntity> captor = ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository).saveAndFlush(captor.capture());
+        UserEntity stored = captor.getValue();
+
+        assertEquals(expected, response);
+        assertEquals("Ali", stored.getName());
+        assertEquals("ali@example.com", stored.getEmail());
+        assertNotEquals("Secret123", stored.getPasswordHash());
+        assertTrue(passwordEncoder.matches("Secret123", stored.getPasswordHash()));
+    }
+}
