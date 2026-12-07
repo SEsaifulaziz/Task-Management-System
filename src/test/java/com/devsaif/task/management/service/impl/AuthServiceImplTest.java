@@ -4,6 +4,7 @@ import com.devsaif.task.management.dto.RegisterRequest;
 import com.devsaif.task.management.dto.UserResponse;
 import com.devsaif.task.management.entity.PlatformRole;
 import com.devsaif.task.management.entity.UserEntity;
+import com.devsaif.task.management.exception.EmailAlreadyExistsException;
 import com.devsaif.task.management.mapper.UserMapper;
 import com.devsaif.task.management.repository.UserRepository;
 import com.devsaif.task.management.service.JwtTokenService;
@@ -21,8 +22,7 @@ import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.assertArg;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class AuthServiceImplTest {
@@ -76,5 +76,15 @@ public class AuthServiceImplTest {
         assertEquals("ali@example.com", stored.getEmail());
         assertNotEquals("Secret123", stored.getPasswordHash());
         assertTrue(passwordEncoder.matches("Secret123", stored.getPasswordHash()));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenEmailExists(){
+        when(userRepository.existsByEmail("ali@example.com")).thenReturn(true);
+
+        assertThrows(EmailAlreadyExistsException.class,
+                () -> authService.register(new RegisterRequest("Ali", "Ali@example.com", "secret123")));
+
+        verify(userRepository, never()).saveAndFlush(any());d
     }
 }
