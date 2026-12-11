@@ -139,4 +139,13 @@ public class AuthServiceImplTest {
 
         verify(tokenService, never()).generateToken(any());
     }
+
+    @Test
+    void shouldRejectLoginForDisabledAccount() {
+        when(userRepository.findByEmail("ali@example.com")).thenReturn(Optional.of(savedUser(false)));
+
+        assertThrows(InvalidCredentialsException.class,
+                () -> authService.login(new LoginRequest("ali@example.com", "secret123")));
+
+    }
 }
