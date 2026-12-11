@@ -8,6 +8,7 @@ import com.devsaif.task.management.entity.PlatformRole;
 import com.devsaif.task.management.entity.UserEntity;
 import com.devsaif.task.management.exception.EmailAlreadyExistsException;
 import com.devsaif.task.management.exception.InvalidCredentialsException;
+import com.devsaif.task.management.exception.ResourceNotFoundException;
 import com.devsaif.task.management.mapper.UserMapper;
 import com.devsaif.task.management.repository.UserRepository;
 import com.devsaif.task.management.service.JwtTokenService;
@@ -125,6 +126,16 @@ public class AuthServiceImplTest {
 
         assertThrows(InvalidCredentialsException.class,
                 () -> authService.login(new LoginRequest("ali@example.com", "pass")));
+
+        verify(tokenService, never()).generateToken(any());
+    }
+
+    @Test
+    void shouldRejectLoginForUnknownEmail() {
+        when(userRepository.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> authService.login(new LoginRequest("nobody@example.com", "secret123")));
 
         verify(tokenService, never()).generateToken(any());
     }
