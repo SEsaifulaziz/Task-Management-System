@@ -7,6 +7,7 @@ import com.devsaif.task.management.dto.UserResponse;
 import com.devsaif.task.management.entity.PlatformRole;
 import com.devsaif.task.management.entity.UserEntity;
 import com.devsaif.task.management.exception.EmailAlreadyExistsException;
+import com.devsaif.task.management.exception.InvalidCredentialsException;
 import com.devsaif.task.management.mapper.UserMapper;
 import com.devsaif.task.management.repository.UserRepository;
 import com.devsaif.task.management.service.JwtTokenService;
@@ -20,12 +21,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.io.InvalidClassException;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -116,5 +117,15 @@ public class AuthServiceImplTest {
         assertEquals("jwt-token", response.accessToken());
         assertEquals("Bearer", response.tokenType());
         assertEquals(3600L, response.expiresInSeconds());
+    }
+
+    @Test
+    void shouldRejectLoginWithWrongPassword() {
+        when(userRepository.findByEmail("ali@example.com")).thenReturn(Optional.of(savedUser(true)));
+
+        assertThrows(InvalidCredentialsException.class,
+                () -> authService.login(new LoginRequest("ali@example.com", "pass")));
+
+        verify(tokenService, never()).generateToken(any());
     }
 }
