@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -85,6 +86,17 @@ public class AuthServiceImplTest {
         assertThrows(EmailAlreadyExistsException.class,
                 () -> authService.register(new RegisterRequest("Ali", "Ali@example.com", "secret123")));
 
-        verify(userRepository, never()).saveAndFlush(any());d
+        verify(userRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenUniqueIndexFiresAfterTheCheck() {
+
+        when(userRepository.existsByEmail("ali@example.com")).thenReturn(false);
+        when(userRepository.saveAndFlush(any(UserEntity.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate"));
+
+        assertThrows(EmailAlreadyExistsException.class,
+                () -> authService.register(new RegisterRequest("Ali", "ali@example.com", "secret123")));
     }
 }
