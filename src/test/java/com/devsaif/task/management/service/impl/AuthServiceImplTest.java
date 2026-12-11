@@ -1,5 +1,7 @@
 package com.devsaif.task.management.service.impl;
 
+import com.devsaif.task.management.dto.AuthResponse;
+import com.devsaif.task.management.dto.LoginRequest;
 import com.devsaif.task.management.dto.RegisterRequest;
 import com.devsaif.task.management.dto.UserResponse;
 import com.devsaif.task.management.entity.PlatformRole;
@@ -19,6 +21,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -98,5 +101,20 @@ public class AuthServiceImplTest {
 
         assertThrows(EmailAlreadyExistsException.class,
                 () -> authService.register(new RegisterRequest("Ali", "ali@example.com", "secret123")));
+    }
+
+    @Test
+    void shouldReturnTokenOnSuccessfulLogin() {
+        UserEntity user = savedUser(true);
+
+        when(userRepository.findByEmail("ali@example.com")).thenReturn(Optional.of(user));
+        when(tokenService.generateToken(user)).thenReturn("jwt-token");
+        when(tokenService.getExpiresInSeconds()).thenReturn(3600L);
+
+        AuthResponse response = authService.login(new LoginRequest("ali@example.com", "secret123"));
+
+        assertEquals("jwt-token", response.accessToken());
+        assertEquals("Bearer", response.tokenType());
+        assertEquals(3600L, response.expiresInSeconds());
     }
 }
