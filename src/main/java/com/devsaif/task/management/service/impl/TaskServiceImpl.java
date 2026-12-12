@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 @Service
 @AllArgsConstructor
@@ -27,8 +28,9 @@ public class TaskServiceImpl implements TaskService {
 
 
     @Override
-    public TaskResponse createTask(TaskRequest taskRequest) {
+    public TaskResponse createTask(Long userId, TaskRequest taskRequest) {
         TaskEntity task = taskMapper.toEntity(taskRequest);
+        task.setCreatedBy(userId);
         TaskEntity savedTask = taskRepository.save(task);
 
         return taskMapper.toDto(savedTask);
@@ -37,33 +39,34 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public Page<TaskResponse> getTasks(
+            Long userId,
             TaskStatus status,
             TaskPriority priority,
             Pageable pageable
     ) {
-        return taskRepository.findByFilters(status, priority, pageable)
+        return taskRepository.findByFilters(userId, status, priority, pageable)
                 .map(taskMapper::toDto);
     }
 
     @Override
-    public TaskResponse getTaskById(Long id) {
-        return taskRepository.findById(id)
+    public TaskResponse getTaskById(Long userId, Long id) {
+        return findOwnedTask(userId, id)
                 .map(taskMapper::toDto).orElseThrow(() ->
                         new ResourceNotFoundException("Task with id " +id+ " not found"));
     }
 
     @Override
-    public void deleteTask(Long id) {
-        taskRepository.findById(id)
+    public void deleteTask(Long userId, Long id) {
+         TaskEntity task =  findOwnedTask(userId, id)
                 .orElseThrow(() -> new ResourceNotFoundException("task with id " +id+ " not found"));
-        taskRepository.deleteById(id);
+        taskRepository.delete(task);
     }
 
     @Override
-    public TaskResponse updateTask(Long id, TaskRequest taskRequest) {
+    public TaskResponse updateTask(Long userId, Long id, TaskRequest taskRequest) {
 
-        TaskEntity taskEntity = taskRepository.findById(id).orElseThrow(()
-                -> new ResourceNotFoundException("Task with id " +id+ " not found"));
+        TaskEntity taskEntity = findOwnedTask(userId, id)
+                .orElseThrow(() -> new ResourceNotFoundException("Task with id " +id+ " not found"));
 
         taskEntity.setDescription(taskRequest.description());
         taskEntity.setDueDate(taskRequest.dueDate());
@@ -81,24 +84,25 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public TaskDashboardResponse getDashBoardStatistics() {
+    public TaskDashboardResponse getDashBoardStatistics(Long userId) {
 
-        long totalTasks = taskRepository.count();
+        long totalTasks = taskRepository.countByCreatedBy(userId);
 
         long completedTasks =
-                taskRepository.countByStatus(TaskStatus.COMPLETED);
+                taskRepository.countByCreatedByAndStatus(userId, TaskStatus.COMPLETED);
 
         long inProgressTasks =
-                taskRepository.countByStatus(TaskStatus.IN_PROGRESS);
+                taskRepository.countByCreatedByAndStatus(userId, TaskStatus.IN_PROGRESS);
 
         long pendingTasks =
-                taskRepository.countByStatus(TaskStatus.TODO);
+                taskRepository.countByCreatedByAndStatus(userId, TaskStatus.TODO);
 
         long highPriorityTasks =
-                taskRepository.countByPriority(TaskPriority.HIGH);
+                taskRepository.countByCreatedByAndPriority(userId, TaskPriority.HIGH);
 
         long overdueTasks =
-                taskRepository.countByDueDateBeforeAndStatusNot(
+                taskRepository.countByCreatedByAndDueDateBeforeAndStatusNot(
+                        userId,
                         LocalDate.now(),
                         TaskStatus.COMPLETED
                 );
@@ -110,6 +114,12 @@ public class TaskServiceImpl implements TaskService {
                 highPriorityTasks,
                 overdueTasks
         );
+    }
+
+
+    // A task of another user is treated exactly like a task that does not exist.
+    private Optional<TaskEntity> findOwnedTask(Long userId, Long id) {
+        return taskRepository.findByIdAndCreatedBy(id, userId);
     }
 
 }
