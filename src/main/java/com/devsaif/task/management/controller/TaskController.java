@@ -15,6 +15,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -30,20 +32,22 @@ public class TaskController {
     private final TaskService taskService;
 
     @PostMapping
-    public ResponseEntity<TaskResponse> createTask(@Valid @RequestBody TaskRequest taskRequest) {
-        TaskResponse task = taskService.createTask(taskRequest);
+    public ResponseEntity<TaskResponse> createTask(@AuthenticationPrincipal Jwt jwt,
+                                                   @Valid @RequestBody TaskRequest taskRequest) {
+        TaskResponse task = taskService.createTask(userId(jwt), taskRequest);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(task);
     }
 
     @GetMapping("/dashboard")
-    public ResponseEntity<TaskDashboardResponse> getDashboardStatistics() {
-        return ResponseEntity.ok(taskService.getDashBoardStatistics());
+    public ResponseEntity<TaskDashboardResponse> getDashboardStatistics(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(taskService.getDashBoardStatistics(userId(jwt)));
     }
 
     @GetMapping
     public ResponseEntity<Page<TaskResponse>> getAll(
+            @AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) TaskStatus status,
             @RequestParam(required = false) TaskPriority priority,
             @PageableDefault(
@@ -55,28 +59,35 @@ public class TaskController {
             Pageable pageable
     ) {
         Page<TaskResponse> tasks =
-                taskService.getTasks(status, priority, pageable);
+                taskService.getTasks(userId(jwt), status, priority, pageable);
 
         return ResponseEntity.ok(tasks);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TaskResponse> getById(@PathVariable Long id){
-        TaskResponse task = taskService.getTaskById(id);
+    public ResponseEntity<TaskResponse> getById(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id){
+        TaskResponse task = taskService.getTaskById(userId(jwt), id);
         return ResponseEntity.ok(task);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<TaskResponse> updateTask(@PathVariable Long id, @Valid @RequestBody TaskRequest taskRequest) {
-        TaskResponse taskResponse = taskService.updateTask(id, taskRequest);
+    public ResponseEntity<TaskResponse> updateTask(@AuthenticationPrincipal Jwt jwt,
+                                                   @PathVariable Long id,
+                                                   @Valid @RequestBody TaskRequest taskRequest) {
+        TaskResponse taskResponse = taskService.updateTask(userId(jwt), id, taskRequest);
 
         return ResponseEntity.ok(taskResponse);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteById(@PathVariable Long id){
-        taskService.deleteTask(id);
+    public ResponseEntity<Void> deleteById(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id){
+        taskService.deleteTask(userId(jwt), id);
         return ResponseEntity.noContent().build();
+    }
+
+    // the token subject is the id of the signed-in user (see JwtTokenService).
+    private Long userId(Jwt jwt) {
+        return Long.valueOf(jwt.getSubject());
     }
 }
 
