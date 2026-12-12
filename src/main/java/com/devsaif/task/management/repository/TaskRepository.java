@@ -11,6 +11,10 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Optional;
+
+
+//   Every query is limited to the tasks created by one user, so a user can never reach another user's tasks.
 
 
 @Repository
@@ -18,18 +22,27 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
 
     @Query(""" 
             SELECT t FROM TaskEntity t
-            WHERE (:status IS NULL OR t.status = :status)
+            WHERE t.createdBy = :createdBy
+            AND (:status IS NULL OR t.status = :status)
             AND (:priority IS NULL OR t.priority = :priority)
             """)
    Page<TaskEntity> findByFilters(
+           @Param("createdBy") Long createdBy,
            @Param("status") TaskStatus status,
            @Param("priority") TaskPriority priority,
            Pageable pageable
    );
 
-    long countByStatus(TaskStatus taskStatus);
-    long countByPriority(TaskPriority taskPriority);
-    long countByDueDateBeforeAndStatusNot(
+    Optional<TaskEntity> findByIdAndCreatedBy(Long id, Long createdBy);
+
+    long countByCreatedBy(long createdBy);
+
+    long countByCreatedByAndStatus(Long createdBy, TaskStatus taskStatus);
+
+    long countByCreatedByAndPriority(Long createdBy, TaskPriority taskPriority);
+
+    long countByCreatedByAndDueDateBeforeAndStatusNot(
+            Long createdBy,
             LocalDate date,
             TaskStatus taskStatus
     );
