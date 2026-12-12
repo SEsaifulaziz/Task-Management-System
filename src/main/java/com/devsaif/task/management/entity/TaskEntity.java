@@ -12,6 +12,9 @@ import lombok.Builder;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.TimeZone;
 
 
 @Getter
@@ -30,15 +33,17 @@ public class TaskEntity {
     @Column(nullable = false, length = 150)
     private String title;
 
-    @Column(nullable = false, length = 2000)
+    @Column(length = 2000)
     private String description;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
     private TaskStatus status;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
     private TaskPriority priority;
 
     private LocalDate dueDate;
@@ -46,9 +51,25 @@ public class TaskEntity {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    // I'd of the user who owns the tasks. It is set once by the service and never changed.
+    @Column(name = "created_by", nullable = false, updatable = false)
+    private Long createdBy;
+
+    @PreUpdate
+    public void onUpdate() {
+        updatedAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
+
     @PrePersist
     public void onCreate() {
-        createdAt = LocalDateTime.now();
+
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+
+        createdAt = now;
+        updatedAt = now;
 
         if(status == null){
             status = TaskStatus.TODO;
